@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shanawas Music</title>
+    <style>
+        :root { --green: #1DB954; --black: #121212; --grey: #282828; --text: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--black); color: var(--text); margin: 0; padding-bottom: 140px; }
+        
+        /* Header */
+        header { background: var(--green); padding: 20px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+        .brand-title { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 15px; letter-spacing: 1px; }
+        .search-box { display: flex; gap: 8px; }
+        #searchInput { flex: 1; padding: 12px 18px; border-radius: 25px; border: none; outline: none; font-size: 15px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
+        #searchBtn { background: #000; color: white; border: none; padding: 10px 18px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        #searchBtn:hover { background: #333; }
+
+        /* Content Area */
+        .container { padding: 20px; }
+        .tab-content { display: none; }
+        .active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Music Cards */
+        .song-item { 
+            background: var(--grey); padding: 12px; margin-bottom: 12px; 
+            border-radius: 12px; display: flex; align-items: center; 
+            border: 1px solid #333;
+        }
+        .album-art { width: 55px; height: 55px; border-radius: 8px; margin-right: 15px; object-fit: cover; background: #333; }
+        .song-info { flex-grow: 1; }
+        .song-info b { display: block; font-size: 15px; color: var(--green); margin-bottom: 4px; }
+        .song-info span { font-size: 12px; color: #b3b3b3; }
+
+        .btn-group { display: flex; gap: 8px; }
+        .btn { border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; text-decoration: none; font-weight: bold; }
+        .btn-play { background: var(--green); color: white; }
+        .btn-dl { background: #444; color: white; }
+
+        /* Player Bar */
+        .player-bar { 
+            position: fixed; bottom: 65px; left: 0; width: 100%; 
+            background: #181818; border-top: 3px solid var(--green); padding: 12px;
+            box-sizing: border-box; text-align: center;
+        }
+        audio { width: 100%; height: 35px; filter: hue-rotate(90deg) brightness(1.2); margin-top: 5px; }
+        #now-playing { font-size: 14px; color: #fff; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Navigation & Footer */
+        nav { position: fixed; bottom: 30px; width: 100%; display: flex; background: #000; padding: 12px 0; border-top: 1px solid #333; }
+        nav button { flex: 1; background: none; border: none; color: #888; cursor: pointer; font-size: 12px; }
+        nav button.active-btn { color: var(--green); }
+        .nav-icon { display: block; font-size: 20px; margin-bottom: 4px; }
+
+        /* Developer Name Footer */
+        .dev-footer {
+            position: fixed; bottom: 0; width: 100%; background: #000;
+            color: #555; text-align: center; font-size: 11px; padding: 8px 0;
+            letter-spacing: 1px; border-top: 1px solid #222; z-index: 2000;
+        }
+        .dev-footer span { color: var(--green); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand-title">SHANAWAS MUSIC</div>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search song or artist...">
+        <button id="searchBtn" onclick="searchMusic()">Search</button>
+    </div>
+</header>
+
+<div class="container">
+    <section id="home" class="tab-content active">
+        <h3 id="statusTitle" style="margin-bottom:15px;">Trending Online</h3>
+        <div id="results">
+            <p style="text-align:center; color:#666; margin-top:20px;">Gaana dhoondne ke liye search karein.</p>
+        </div>
+    </section>
+
+    <section id="settings" class="tab-content">
+        <h3>App Settings</h3>
+        <div style="background: var(--grey); padding: 20px; border-radius: 15px;">
+            <p>📁 Storage: <b>SD Card</b></p>
+            <p>👤 Account: <b>Sayyed Shahnawaz</b></p>
+            <button onclick="alert('Checking SD Card...')" style="width:100%; padding:12px; margin-top:10px; border-radius:8px; border:none; background:var(--green); color:white; font-weight:bold;">Scan SD Card Music</button>
+        </div>
+    </section>
+</div>
+
+<div class="player-bar">
+    <div id="now-playing">Music stopped</div>
+    <audio id="audioPlayer" controls>
+        <source src="" type="audio/mpeg">
+    </audio>
+</div>
+
+<nav>
+    <button onclick="switchTab('home', this)" class="active-btn"><span class="nav-icon">🔍</span>Search</button>
+    <button onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Settings</button>
+</nav>
+
+<div class="dev-footer">
+    DEVELOPED BY <span>SAYYED SHAHNAWAZ</span>
+</div>
+
+<script>
+    const audio = document.getElementById('audioPlayer');
+    const playingTitle = document.getElementById('now-playing');
+    const resultsDiv = document.getElementById('results');
+
+    async function searchMusic() {
+        const query = document.getElementById('searchInput').value;
+        if(!query) return;
+
+        resultsDiv.innerHTML = "<p style='text-align:center;'>Searching Shanawas Library...</p>";
+        
+        try {
+            const response = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=12`);
+            const data = await response.json();
+            resultsDiv.innerHTML = "";
+            
+            if(data.resultCount === 0) {
+                resultsDiv.innerHTML = "<p>Gaana nahi mila!</p>";
+                return;
+            }
+
+            data.results.forEach(song => {
+                resultsDiv.innerHTML += `
+                    <div class="song-item">
+                        <img class="album-art" src="${song.artworkUrl100}">
+                        <div class="song-info">
+                            <b>${song.trackName}</b>
+                            <span>${song.artistName}</span>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-play" onclick="playSong('${song.previewUrl}', '${song.trackName.replace(/'/g, "")}')">Play</button>
+                            <a href="${song.previewUrl}" download class="btn btn-dl" target="_blank">⬇️</a>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('statusTitle').innerText = "Results for: " + query;
+        } catch (e) {
+            resultsDiv.innerHTML = "<p>Internet connection check karein.</p>";
+        }
+    }
+
+    function playSong(url, name) {
+        audio.src = url;
+        audio.play();
+        playingTitle.innerText = "Playing: " + name;
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-btn'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active-btn');
+    }
+</script>
+
+</body>
+</html>
